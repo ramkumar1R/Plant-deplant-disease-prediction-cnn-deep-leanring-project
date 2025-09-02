@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaf Disease Detection</title>
+    <style>
+        /* General body and background styling to match the image */
+        body {
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            /* Using a simple placeholder background. For a real image, use a URL or base64. */
+            background-image: url('https://images.unsplash.com/photo-1542475510-97745778a3c8?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        /* Container for the main content box */
+        .container {
+            width: 80%;
+            max-width: 600px;
+            background-color: rgba(0, 0, 0, 0.7); /* Dark semi-transparent background */
+            padding: 20px;
+            border-radius: 10px;
+            color: #fff;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Header for the title */
+        .header {
+            background-color: #1a1a1a;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            margin: 0;
+            color: #fff;
+            font-size: 1.5em;
+        }
+
+        /* Controls section for file upload and predict button */
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        /* Style the file input button */
+        .controls input[type="file"] {
+            display: none;
+        }
+
+        .controls label, .controls button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            border: none;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        
+        .controls label:hover, .controls button:hover {
+            background-color: #45a049;
+        }
+
+        #file-name {
+            color: #ccc;
+            line-height: 38px;
+        }
+
+        /* Output display area */
+        #output-area {
+            border: 1px solid #333;
+            padding: 20px;
+            border-radius: 8px;
+            background-color: rgba(0, 0, 0, 0.5);
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        #original-image-container {
+            margin-top: 20px;
+        }
+
+        #original-image-container img {
+            max-width: 250px;
+            height: auto;
+            border: 2px solid #555;
+            border-radius: 5px;
+            display: none; /* Initially hidden */
+        }
+
+        /* Styling for the prediction text */
+        #prediction-result {
+            margin-top: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #ffeb3b; /* A yellow color for contrast */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Leaf Disease Detection</h1>
+        </div>
+        
+        <div class="controls">
+            <label for="file-upload">Choose File</label>
+            <input type="file" id="file-upload" name="file" accept="image/*">
+            <span id="file-name">No file chosen</span>
+            <button id="predict-btn">Predict Leaf Disease</button>
+        </div>
+
+        <div id="output-area">
+            <h2 id="image-label" style="display: none;">Original Image</h2>
+            <div id="original-image-container">
+                <img id="uploaded-image" src="" alt="Uploaded Image">
+            </div>
+            <p id="prediction-result"></p>
+        </div>
+    </div>
+
+    <script>
+        const fileUpload = document.getElementById('file-upload');
+        const fileNameSpan = document.getElementById('file-name');
+        const predictBtn = document.getElementById('predict-btn');
+        const uploadedImage = document.getElementById('uploaded-image');
+        const imageLabel = document.getElementById('image-label');
+        const predictionResult = document.getElementById('prediction-result');
+
+        // Event listener for when a file is selected
+        fileUpload.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                fileNameSpan.textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    uploadedImage.src = e.target.result;
+                    uploadedImage.style.display = 'block';
+                    imageLabel.style.display = 'block';
+                    predictionResult.textContent = ''; // Clear previous prediction
+                };
+                reader.readAsDataURL(file);
+            } else {
+                fileNameSpan.textContent = 'No file chosen';
+                uploadedImage.style.display = 'none';
+                imageLabel.style.display = 'none';
+                predictionResult.textContent = '';
+            }
+        });
+
+        // Event listener for the "Predict" button
+        predictBtn.addEventListener('click', async () => {
+            const file = fileUpload.files[0];
+            if (!file) {
+                alert('Please choose a file first.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            // Show a "Predicting..." message while waiting for the response
+            predictionResult.textContent = 'Predicting...';
+
+            try {
+                // Send the image to the /predict endpoint
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.statusText}`);
+                }
+
+                // Parse the JSON response from the server
+                const data = await response.json();
+                
+                // Display the predicted disease
+                predictionResult.textContent = `Predicted Disease: ${data.predicted_disease}`;
+            } catch (error) {
+                console.error('Prediction failed:', error);
+                predictionResult.textContent = 'Prediction failed. Please try again.';
+            }
+        });
+    </script>
+</body>
+</html>
